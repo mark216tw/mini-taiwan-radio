@@ -220,7 +220,26 @@ class MainActivity : ComponentActivity() {
         future.addListener({ runCatching {
             mediaController = future.get()
             mediaController?.addListener(playerListener)
+            syncPlaybackStateFromController()
         } }, mainExecutor)
+    }
+
+    private fun syncPlaybackStateFromController() {
+        val controller = mediaController ?: return
+        val mediaItem = controller.currentMediaItem
+        if (mediaItem == null || controller.playbackState == Player.STATE_IDLE) {
+            playbackState = PlaybackUiState()
+            return
+        }
+        val buffering = controller.playbackState == Player.STATE_BUFFERING
+        playbackState = playbackState.copy(
+            stationId = mediaItem.mediaId,
+            stationName = mediaItem.mediaMetadata.title?.toString(),
+            playing = controller.isPlaying,
+            buffering = buffering,
+            connecting = buffering && !controller.isPlaying,
+            error = null,
+        )
     }
 
     private fun play(station: Station) {
